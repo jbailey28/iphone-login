@@ -8,19 +8,13 @@ import type { Session, SupabaseClient } from '@supabase/supabase-js';
  * passed through: it can say whether an email has an account
  * (SECURITY-REQUIREMENTS 2), and it is never logged (20).
  *
- * Confirming an email and resetting a password both work by LINK. The email
- * holds a link to one of the app's own pages; that page (or the app itself, once
- * it has Universal Links) passes the address it was opened with to
- * `openEmailLink`.
+ * Confirming an email and resetting a password both work by LINK, and both
+ * links open web pages (`web/`), never the app (22). The app only asks for the
+ * emails.
  */
 
 export type Result =
   | { ok: true; session: Session | null; message?: string }
-  | { ok: false; message: string };
-
-export type LinkResult =
-  | { ok: true; kind: 'confirmed'; session: Session }
-  | { ok: true; kind: 'reset'; session: Session }
   | { ok: false; message: string };
 
 export const MESSAGES = {
@@ -32,10 +26,8 @@ export const MESSAGES = {
   confirmSent: "Check your email. We've sent a link to confirm your account.",
   /** The same words whether or not the email has an account. Approved 2026-11-08. */
   resetSent: "If an account exists with this email address, we've sent a link to reset your password.",
-  linkFailed: "That link didn't work. It may have been used already, or it expired. Ask for a new one.",
   weakPassword:
     'Password needs to be at least 10 characters with one uppercase letter, one lowercase letter, one number and one special character (like ! @ # or $).',
-  passwordChanged: 'Your password was changed. Log in with your new password.',
   somethingWrong: 'Something went wrong. Try again.',
   badEmail: 'Enter a valid email address.',
 } as const;
@@ -118,46 +110,6 @@ export function createEmailLogin(supabase: SupabaseClient, options: EmailLoginOp
       const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: options.resetUrl });
       if (error && isRateLimited(error)) return { ok: false, message: MESSAGES.tooManyTries };
       return { ok: true, session: null, message: MESSAGES.resetSent };
-    },
-
-    /**
-     * Called with the address an email link opened. A confirm link finishes
-     * creating the account and logs the person in. A reset link gives a short
-     * login that can only be used to choose a new password with `setNewPassword`.
-     */
-    async openEmailLink(url: string): Promise<LinkResult> {
-      let tokenHash: string | null = null;
-      let type: string | null = null;
-      try {
-        const params = new URL(url).searchParams;
-        tokenHash = params.get('token_hash');
-        type = params.get('type');
-      } catch {
-        return { ok: false, message: MESSAGES.linkFailed };
-      }
-      if (!tokenHash || (type !== 'email' && type !== 'recovery')) {
-        return { ok: false, message: MESSAGES.linkFailed };
-      }
-
-      const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
-      if (error || !data.session) {
-        return { ok: false, message: error && isRateLimited(error) ? MESSAGES.tooManyTries : MESSAGES.linkFailed };
-      }
-      return { ok: true, kind: type === 'email' ? 'confirmed' : 'reset', session: data.session };
-    },
-
-    /**
-     * After a reset link: sets the new password, then logs out EVERY device,
-     * this one included. The person logs in again with the new password, which
-     * proves they know it, and anyone who knew the old one is cut off (18).
-     */
-    async setNewPassword(newPassword: string): Promise<Result> {
-      const update = await supabase.auth.updateUser({ password: newPassword });
-      if (update.error) {
-        return { ok: false, message: isWeakPassword(update.error) ? MESSAGES.weakPassword : MESSAGES.somethingWrong };
-      }
-      await supabase.auth.signOut({ scope: 'global' });
-      return { ok: true, session: null, message: MESSAGES.passwordChanged };
     },
 
     /** Ends this login on Supabase's side, not only on the device (14). */

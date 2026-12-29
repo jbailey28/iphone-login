@@ -8,5 +8,4 @@ export { SignInPassword } from './screens/SignInPassword';
 export { CreateAccount } from './screens/CreateAccount';
 export { CheckEmail } from './screens/CheckEmail';
 export { ForgotPassword } from './screens/ForgotPassword';
-export { ChooseNewPassword } from './screens/ChooseNewPassword';
 export { SignedIn } from './screens/SignedIn';

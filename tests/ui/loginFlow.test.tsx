@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
+import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { LoginFlow } from '../../ui/LoginFlow';
 import { NOT_CONNECTED, type Logins } from '../../ui/logins';
-import { MESSAGES, looksLikeEmail } from '../../src/emailLogin';
+import { createEmailLogin, MESSAGES, looksLikeEmail } from '../../src/emailLogin';
 import { APPLE_MESSAGES } from '../../src/appleLogin';
 
 /**
@@ -25,8 +26,6 @@ function fakeLogins() {
     signIn: vi.fn(async () => ({ ok: false as const, message: MESSAGES.signInFailed })),
     createAccount: vi.fn(async () => ({ ok: true as const, session: null, message: MESSAGES.confirmSent })),
     requestPasswordReset: vi.fn(async () => ({ ok: true as const, session: null, message: MESSAGES.resetSent })),
-    openEmailLink: vi.fn(async () => ({ ok: false as const, message: MESSAGES.linkFailed })),
-    setNewPassword: vi.fn(async () => ({ ok: true as const, session: null, message: MESSAGES.passwordChanged })),
     signOut: vi.fn(async () => ({ ok: true as const, session: null })),
   };
   const apple = { signIn: vi.fn(async () => ({ ok: false as const, cancelled: true as const })) };
@@ -37,8 +36,10 @@ function fakeLogins() {
 /** A stand-in Supabase that reports `start` as the saved login, and lets a test log in or out. */
 function fakeSupabase(start: Session | null = null) {
   let listener: (event: string, s: Session | null) => void = () => {};
+  const verifyOtp = vi.fn(async () => ({ data: { session: null }, error: null }));
   const client = {
     auth: {
+      verifyOtp,
       getSession: async () => ({ data: { session: start } }),
       onAuthStateChange: (fn: typeof listener) => {
         listener = fn;
@@ -46,7 +47,7 @@ function fakeSupabase(start: Session | null = null) {
       },
     },
   } as unknown as SupabaseClient;
-  return { client, emit: (s: Session | null) => listener(s ? 'SIGNED_IN' : 'SIGNED_OUT', s) };
+  return { client, verifyOtp, emit: (s: Session | null) => listener(s ? 'SIGNED_IN' : 'SIGNED_OUT', s) };
 }
 
 const session = { user: { email: 'sam@example.com' } } as unknown as Session;
@@ -240,45 +241,29 @@ describe('create an account', () => {
   });
 });
 
-describe('email links', () => {
-  it('a reset link opens Choose a new password, even though it logs the person in', async () => {
-    const { logins, email } = fakeLogins();
-    const supabase = fakeSupabase();
-    // Like the real one: checking the link logs the person in before it answers.
-    email.openEmailLink.mockImplementationOnce(async () => {
-      await new Promise((r) => setTimeout(r, 10));
-      supabase.emit(session);
-      await new Promise((r) => setTimeout(r, 10));
-      return { ok: true, kind: 'reset', session } as never;
-    });
-    render(<LoginFlow supabase={supabase.client} logins={logins} linkUrl="https://example.com/auth/reset?token_hash=abc&type=recovery" />);
+describe('links that open the app', () => {
+  // An app written for the old version may still pass `linkUrl`.
+  const withLink = (type: string) =>
+    ({ linkUrl: `myapp://auth?token_hash=someone-elses&type=${type}` }) as Partial<ComponentProps<typeof LoginFlow>>;
 
-    expect(await screen.findByText('Choose a new password')).toBeTruthy();
-    expect(screen.getByText(RULES)).toBeTruthy();
-    expect(screen.queryByText("You're logged in")).toBeNull();
+  function realEmailLogin(start: Session | null) {
+    const supabase = fakeSupabase(start);
+    const email = createEmailLogin(supabase.client, { confirmUrl: 'https://x.test/c', resetUrl: 'https://x.test/r' });
+    return { ...supabase, logins: { email, apple: null, google: null } };
+  }
 
-    type('New password', 'Abcdefgh1!');
-    press('Save password');
-    supabase.emit(null);
-    expect(await screen.findByText('Password changed')).toBeTruthy();
-    expect(screen.getByText(MESSAGES.passwordChanged)).toBeTruthy();
-    expect(email.setNewPassword).toHaveBeenCalledWith('Abcdefgh1!');
-
-    press('Log in');
-    expect(screen.getByText('Sign in with')).toBeTruthy();
+  it.each(['email', 'recovery'])('a signed-in person stays signed in when a link of type %s opens the app', async (type) => {
+    const { client, verifyOtp, logins } = realEmailLogin(session);
+    render(<LoginFlow supabase={client} logins={logins} {...withLink(type)} />);
+    expect(await screen.findByText('sam@example.com')).toBeTruthy();
+    expect(verifyOtp).not.toHaveBeenCalled();
   });
 
-  it("a bad link shows the component's message on page 1", async () => {
-    const { logins } = fakeLogins();
-    render(<LoginFlow supabase={null} logins={logins} linkUrl="https://example.com/auth/reset?token_hash=used&type=recovery" />);
-    expect(await screen.findByText(MESSAGES.linkFailed)).toBeTruthy();
-    expect(screen.getByText('Sign in with')).toBeTruthy();
-  });
-
-  it('ignores addresses that are not email links', () => {
-    const { logins, email } = fakeLogins();
-    render(<LoginFlow supabase={null} logins={logins} linkUrl="myapp://home" />);
-    expect(email.openEmailLink).not.toHaveBeenCalled();
+  it.each(['email', 'recovery'])('a link of type %s signs nobody in', async (type) => {
+    const { client, verifyOtp, logins } = realEmailLogin(null);
+    render(<LoginFlow supabase={client} logins={logins} {...withLink(type)} />);
+    expect(await screen.findByText('Sign in with')).toBeTruthy();
+    expect(verifyOtp).not.toHaveBeenCalled();
   });
 });
 

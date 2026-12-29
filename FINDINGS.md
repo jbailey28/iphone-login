@@ -187,3 +187,21 @@ tests reproduced on GitHub Actions.
 
 Not covered: a real browser on a real GitHub Pages site (checked in jsdom and by
 reading the pages), and a link expiring after a real 15 minutes.
+
+## Devin Security scan (fixed 2026-12-29): logging in from a link
+
+Not a red team trial. Found by a Devin Security scan, rated high.
+
+- **A link could swap a phone onto someone else's account** (login CSRF).
+  `LoginFlow` passed any `linkUrl` containing `token_hash=` to `openEmailLink`,
+  which logged the phone in without checking who was already logged in. An
+  attacker could put the unused token from their own confirm or reset email into
+  an app link. Anyone who tapped it was silently moved onto the attacker's
+  account, and whatever they saved next went there.
+  - *Fixed 2026-12-29:* the app never logs in from a link (requirement 22).
+    `linkUrl`, `openEmailLink`, `setNewPassword` and the app's "Choose a new
+    password" page are removed. Confirm and reset links open the pages in `web/`,
+    which keep their login in memory only and end it before saying they're done.
+  - The plan to have these links open the app (Universal Links) is dropped.
+  - The trials above tested the earlier version, which could also open the links
+    in the app. Trial 6 covers the web pages.

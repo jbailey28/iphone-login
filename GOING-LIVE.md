@@ -12,14 +12,13 @@ are still missing.
 |---|---|---|
 | Website for the link pages | `https://you.github.io/myapp-pages` | Supabase `site_url`, the app's settings, and `web/settings.js` |
 | App's link name | `myapp` | The app's settings, and Supabase's allowed list |
-| Apple Team ID | `ABCDE12345` | The Universal Links file on the website |
-| App's bundle ID | `com.example.myapp` | The app's settings, and the Universal Links file |
+| App's bundle ID | `com.example.myapp` | The app's settings, and Supabase's Apple settings (A1) |
 
 ## Before real people use it
 
 | # | What | Why | What breaks without it | OK to skip while testing? |
 |---|---|---|---|---|
-| 1 | **The two web pages in `web/` online** (for example with GitHub Pages), with `settings.js` filled in | Email links have to open somewhere until the app can open them, and afterward as a backup | Confirm and reset links lead nowhere | Yes: tests use a local address |
+| 1 | **The two web pages in `web/` online** (for example with GitHub Pages), with `settings.js` filled in | The email links open these pages, never the app (requirement 22) | Confirm and reset links lead nowhere | Yes: tests use a local address |
 | 2 | **That website on Supabase's allowed list** | Supabase only sends people to addresses on the list (requirement 13) | Links are refused | Yes |
 | 3 | **An email sender connected to Supabase** (for example Resend) | Supabase's built-in sender is for testing: a few emails an hour, and it can't be relied on | Confirm and reset emails stop arriving | Yes |
 | 4 | **The rate limits checked on the real project** | The local test Supabase turns them off, so they've never been proven (audit concern A) | Guessing attacks and email flooding go unchecked | Yes, but must be done before launch |
@@ -60,17 +59,6 @@ Native Apple sign-in needs no secret key.
 
 In Expo Go the return address changes with the network (`exp://<address>:8081/--/auth/google`),
 so it's awkward to list. The app's own build has a fixed one.
-
-## For links to open the app (Universal Links: the planned final version)
-
-| # | What | Why | What breaks without it |
-|---|---|---|---|
-| 8 | **Apple Developer account** (paid, $99 a year) | Only your own app, built under your account, can claim links | Links open the browser instead of the app |
-| 9 | **The Universal Links file on the website** (`/.well-known/apple-app-site-association`), with the Team ID and bundle ID | Tells iPhones which links belong to the app | Same as 8 |
-| 10 | **The app's own build**, not Expo Go | Expo Go is Expo's app, not yours, so it can't claim your links | Same as 8 |
-
-Until 8–10 are done, the links open the website pages from item 1. Nobody's emails
-change when they are done.
 
 ## Known limits (accepted 2026-11-08)
 

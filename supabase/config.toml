@@ -161,8 +161,8 @@ site_url = "http://127.0.0.1:3000"
 # The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
 # external_url = ""
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-# TEST VALUES. Each app replaces these with its own website pages (and, once it
-# has Universal Links, the same https addresses open the app). See GOING-LIVE.md.
+# TEST VALUES. Each app replaces these with its own website pages
+# and its own return address for Google sign-in. See GOING-LIVE.md.
 additional_redirect_urls = ["http://127.0.0.1:3000/auth/confirm", "http://127.0.0.1:3000/auth/reset", "loginstarter://auth/google"]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
@@ -247,7 +247,7 @@ otp_expiry = 900
 # sender_name = "Admin"
 
 # The emails carry a link and nothing else: no 6-digit code to guess.
-# The link holds a long one-time token; the page or app it opens checks it.
+# The link holds a long one-time token; the web page it opens checks it.
 [auth.email.template.confirmation]
 subject = "Confirm your email"
 content_path = "./supabase/templates/confirmation.html"

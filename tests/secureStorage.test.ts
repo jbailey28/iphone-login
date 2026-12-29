@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CHUNK_SIZE, createChunkedStorage, createPhoneClient, type KeyValueStore } from '../src/secureStorage';
 import { createEmailLogin } from '../src/emailLogin';
-import { API_URL, GOOD_PASSWORD, linkFromEmail, newClient, newEmail, PUBLIC_KEY, TEST_LINKS } from './helpers';
+import { API_URL, confirmFromLink, GOOD_PASSWORD, linkFromEmail, newClient, newEmail, PUBLIC_KEY, TEST_LINKS } from './helpers';
 
 /**
  * A stand-in for the iPhone Keychain that is stricter than the real one: it
@@ -73,7 +73,7 @@ describe('keeping the login on the phone', () => {
     const email = newEmail();
     const login = createEmailLogin(newClient(), TEST_LINKS);
     await login.createAccount(email, GOOD_PASSWORD);
-    await login.openEmailLink(await linkFromEmail(email, 'Confirm your email'));
+    await confirmFromLink(await linkFromEmail(email, 'Confirm your email'));
 
     const { store, items } = fakeKeychain();
     const first = createPhoneClient(API_URL, PUBLIC_KEY, createChunkedStorage(store));
