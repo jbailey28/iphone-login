@@ -28,12 +28,10 @@ Here's what the pages look like.
 <tr>
 <td align="center"><img src="images/signin.png" alt="Sign in page" width="220"><br>Sign in</td>
 <td align="center"><img src="images/password.png" alt="Enter password page" width="220"><br>Enter password</td>
-<td align="center"><img src="images/create-account.png" alt="Create an account page" width="220"><br>Create an account</td>
 </tr>
 <tr>
+<td align="center"><img src="images/create-account.png" alt="Create an account page" width="220"><br>Create an account</td>
 <td align="center"><img src="images/forgot-password.png" alt="Forgot password page" width="220"><br>Forgot password</td>
-<td align="center"><img src="images/choose-password.png" alt="Choose a new password page" width="220"><br>Choose a new password</td>
-<td></td>
 </tr>
 </table>
 
@@ -52,7 +50,9 @@ It comes with:
   plan lets you have up to two projects.
 - **Security testing.** A separate tester tried to break it against 21 security
   rules. The rules are in `SECURITY-REQUIREMENTS.md`, and you can find the
-  results in `FINDINGS.md`. You might want to run your own tests too.
+  results in `FINDINGS.md`. A 22nd rule was added later; the automatic tests
+  check it, but the separate tester hasn't. You might want to run your own
+  tests too.
 
 It doesn't include:
 
@@ -325,14 +325,12 @@ or change its code.
    });
 
    export default function App() {
-     const linkUrl = Linking.useURL();
      return (
        <SafeAreaProvider>
          <SafeAreaView style={{ flex: 1 }}>
            <LoginFlow
              supabase={supabase}
              logins={{ email, apple, google }}
-             linkUrl={linkUrl}
              signedIn={(session) => <YourHomePage />}
            />
          </SafeAreaView>
@@ -364,14 +362,31 @@ The two pages are plain HTML and JavaScript in `web/`, with no build step.
 
 ### How the email links open
 
-For now, the links in the emails open the two web pages. Once the app has an
-Apple Developer account, the same links can open the app directly
-(Apple calls this Universal Links). `GOING-LIVE.md` lists what that needs.
+The links in the emails always open the two web pages, never the app. The
+pages confirm the email or save the new password in the browser, and then the
+person goes back to the app and logs in.
+
+The app never logs anyone in from a link. If it did, someone could send a link
+made from their own account's email, and tapping it would quietly move the
+phone onto their account. If your app uses Apple's Universal Links for other
+pages, leave the confirm and reset addresses out.
+
+### Updating from a copy made before 2026-12-29
+
+This is a breaking change. These are gone:
+
+- `LoginFlow`'s `linkUrl` and `startOn` props
+- `openEmailLink` and `setNewPassword` from `createEmailLogin`
+- the `ChooseNewPassword` screen
+- the `LinkResult` type, `MESSAGES.linkFailed` and `MESSAGES.passwordChanged`
+
+Stop passing `linkUrl`, delete any code of your own that logs in from a link,
+and make sure `confirmUrl` and `resetUrl` are the two web pages' addresses.
 
 ### What's in the folder
 
-- `SECURITY-REQUIREMENTS.md`: the 21 things login must never allow. Written
-  before any code, on 2026-11-07.
+- `SECURITY-REQUIREMENTS.md`: the 22 things login must never allow. The
+  first 21 were written before any code, on 2026-11-07.
 - `GOING-LIVE.md`: what each app has to fill in or set up before real use.
 - `FINDINGS.md`: what the security tester found, and what was decided.
 - `src/emailLogin.ts`: email and password login, sign-up, forgot password, log

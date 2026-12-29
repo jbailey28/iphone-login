@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
+import { confirmEmail, takeLinkFromAddress } from '../web/pages.js';
 
 /**
  * The local Supabase started inside CI (or a codespace) by `supabase start`.
@@ -64,4 +65,15 @@ export async function linkFromEmail(to: string, subject: string): Promise<string
   const href = mail.HTML.match(/href="([^"]+)"/)?.[1];
   if (!href) throw new Error(`Email "${mail.Subject}" has no link.`);
   return href.replace(/&amp;/g, '&');
+}
+
+/** What the web pages read from a link's address. */
+export function readLink(href: string) {
+  const { pathname } = new URL(href);
+  return takeLinkFromAddress({ location: { href, pathname }, history: { replaceState: () => {} } });
+}
+
+/** Confirms an account the way the "Confirm your email" page does. */
+export function confirmFromLink(href: string) {
+  return confirmEmail(newClient(), readLink(href));
 }

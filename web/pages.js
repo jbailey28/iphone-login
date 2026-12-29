@@ -1,8 +1,8 @@
 /**
- * The two pages the email links open, until the app has Universal Links:
- * "Confirm your email" (auth/confirm.html) and "Reset your password"
- * (auth/reset.html). They do in a browser what `openEmailLink` and
- * `setNewPassword` do in the app, with the same rules:
+ * The two pages the email links open: "Confirm your email"
+ * (auth/confirm.html) and "Reset your password" (auth/reset.html). The app
+ * never opens these links itself: logging in from a link let someone swap a
+ * phone onto their own account (22). The rules:
  *
  * - The link's code is taken out of the address bar before anything else, so
  *   it isn't left in the browser's history.

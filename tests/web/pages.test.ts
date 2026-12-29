@@ -8,7 +8,7 @@ import { createClient } from '@supabase/supabase-js';
 import { startConfirmPage, startResetPage, TEXT } from '../../web/pages.js';
 import { settings as shippedSettings } from '../../web/settings.js';
 import { createEmailLogin } from '../../src/emailLogin';
-import { API_URL, GOOD_PASSWORD, linkFromEmail, newClient, newEmail, PUBLIC_KEY, TEST_LINKS } from '../helpers';
+import { API_URL, confirmFromLink, GOOD_PASSWORD, linkFromEmail, newClient, newEmail, PUBLIC_KEY, TEST_LINKS } from '../helpers';
 
 /**
  * The two web pages the email links open (web/auth/confirm.html and
@@ -57,7 +57,7 @@ async function unconfirmedAccount() {
 
 async function confirmedAccount() {
   const { email, link } = await unconfirmedAccount();
-  expect((await login().openEmailLink(link)).ok).toBe(true);
+  expect((await confirmFromLink(link)).ok).toBe(true);
   return email;
 }
 
@@ -228,7 +228,7 @@ describe('both pages', () => {
     await startConfirmPage(document, win, deps);
     expect(message()).toBe(TEXT.framed);
     // The link was never used, so it still works.
-    expect((await login().openEmailLink(link)).ok).toBe(true);
+    expect((await confirmFromLink(link)).ok).toBe(true);
   });
 
   it('load nothing from other sites, and block outside scripts and form sending', () => {

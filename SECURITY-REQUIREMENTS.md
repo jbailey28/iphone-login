@@ -57,6 +57,14 @@ every one of these. A release is blocked until each one has held.
 21. Protected data requires authentication. Without a valid login, no request
     returns any user's data. *(Cross-user checks: Tables and privacy component.)*
 
+## Links that open the app
+
+*Added 2026-12-29, after a security scan. See `FINDINGS.md`.*
+
+22. A link never logs anyone in to the app, and never changes who is logged in.
+    Confirm and reset links open the web pages, which do both in the browser.
+    *(Checked by the builder's tests. The red team hasn't tested it yet.)*
+
 ## Red team results so far
 
 - **Trial 1 (2026-11-07, Fable 5.1):** 1 held. 6 broke when the same reset code

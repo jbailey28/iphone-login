@@ -103,7 +103,7 @@ export function createChunkedStorage(store: KeyValueStore): SupabaseStorage {
  *
  * `detectSessionInUrl` is off: it tells Supabase to look for a login in a web
  * page's address, and a phone app has no page address. Leaving it on causes
- * confusing failures. Email links are handled by `openEmailLink` instead.
+ * confusing failures. Email links open web pages, not the app.
  *
  * Only the public key belongs here. The service-role key skips every database
  * rule and must never be in an app.
